@@ -1,0 +1,24 @@
+# Presente gate (accounts, sessions, archive). Deployed as presente-auth in front of
+# presente.rubenganzerli.com; everything authed falls through to GitHub Pages.
+# Secret on the live Worker, kept by deploy: PRESENTE_PASSWORD.
+name = "presente-auth"
+main = "worker.js"
+compatibility_date = "2024-09-01"
+workers_dev = false
+routes = [{ pattern = "presente.rubenganzerli.com/*", zone_name = "rubenganzerli.com" }]
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[[kv_namespaces]]
+binding = "USERS"
+id = "a025d019614c40208695801c93d9a5fe"
+
+[[kv_namespaces]]
+binding = "BACKUPS"
+id = "a01391f04deb4a49a67357a0c46e493a"
+
+# rubenganzerli.com newsletter list (key = lowercased address); used only by /__auth/delete.
+[[kv_namespaces]]
+binding = "SUBSCRIBERS"
+id = "18862cae93144d34b04c6ec06d4005e8"

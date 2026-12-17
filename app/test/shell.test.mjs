@@ -38,3 +38,15 @@ test('the listing fits the stores', () => {
   assert.ok(Buffer.byteLength(read('../store/ios/metadata/it/keywords.txt').trim()) <= 100);
   assert.ok(read('../store/android/it-IT/full_description.txt').length <= 4000);
 });
+
+test('the account can be deleted inside the app (Play and App Store rule)', () => {
+  const html = read('../../index.html');
+  const app = read('../../app.js');
+  const gate = read('../../worker/worker.js');
+  assert.match(html, /id="btn-delete-account"[^>]*>Elimina account</);
+  assert.match(html, /id="input-delete-password" type="password"/);
+  assert.match(app, /armable\(btn, 'Elimina account\?'/);
+  assert.match(app, /fetch\('__auth\/delete'/);
+  assert.match(gate, /pathname === '\/__auth\/delete' && request\.method === 'POST'/);
+  assert.match(gate, /b\.newsletter === false && env\.SUBSCRIBERS/);
+});
