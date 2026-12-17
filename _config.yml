@@ -1,0 +1,2 @@
+# GitHub Pages serves this folder as the site: the store app and the tools are not pages.
+exclude: [app, tools, serve.mjs, README.md]

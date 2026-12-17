@@ -203,6 +203,34 @@ function vibrate() {
   if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
 }
 
+/* ---------- The bell (store app) ---------- */
+
+// In the store app (the Capacitor shell in app/) the end of a block rings as a local notification,
+// so it arrives with the screen locked or the app closed. On the web the bell is silent: nothing changes.
+// One pending notification at a time (id BELL_ID), scheduled on the phone itself: nothing leaves it.
+const BELL_ID = 15;
+const Bell = (() => {
+  const cap = window.Capacitor;
+  const ln = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.LocalNotifications;
+  if (!ln) return { ring() {}, quiet() {} };
+  let allowed = null;
+  const permit = () => (allowed = allowed || ln.requestPermissions()
+    .then((p) => p.display === 'granted').catch(() => false));
+  const quiet = () => ln.cancel({ notifications: [{ id: BELL_ID }] }).catch(() => {});
+  return {
+    ring(at, title) {
+      if (!(at > Date.now())) return;
+      Promise.all([permit(), quiet()]).then(([ok]) => ok && ln.schedule({ notifications: [{
+        id: BELL_ID,
+        title: 'Blocco finito',
+        body: (title || 'Task') + ' · fai il check-in',
+        schedule: { at: new Date(at), allowWhileIdle: true },
+      }] })).catch(() => {});
+    },
+    quiet,
+  };
+})();
+
 /* ---------- Task lifecycle ---------- */
 
 function blockMs(t) {
@@ -228,6 +256,7 @@ function startTask(title, minutes) {
 
 function startTimerLoop() {
   stopTimerLoop();
+  if (state.activeTask) Bell.ring(state.activeTask.currentBlockEnd, state.activeTask.title);
   updateTimerDisplay();
   timerInterval = setInterval(updateTimerDisplay, 250);
 }
@@ -268,6 +297,7 @@ function updateTimerDisplay() {
 
 function triggerCheckin() {
   const t = state.activeTask;
+  Bell.quiet();
   if (t && !t.endedEarly) {
     playChime();
     vibrate();

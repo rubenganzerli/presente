@@ -1,0 +1,40 @@
+// The store app is a shell around the live site: these hold what the stores and the bell rely on.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const config = JSON.parse(read('../capacitor.config.json'));
+
+test('the shell opens the live site on the brand domain, over https only', () => {
+  assert.equal(config.appId, 'com.rubenganzerli.presente');
+  assert.equal(config.server.url, 'https://presente.rubenganzerli.com');
+  assert.equal(config.server.cleartext, false);
+});
+
+test('Android and iPhone carry the same app id', () => {
+  assert.match(read('../android/app/build.gradle'), /applicationId "com\.rubenganzerli\.presente"/);
+  assert.match(read('../ios/App/App.xcodeproj/project.pbxproj'), /PRODUCT_BUNDLE_IDENTIFIER = com\.rubenganzerli\.presente;/);
+});
+
+test('the bell can ring on Android: permission and status-bar glyph', () => {
+  const manifest = read('../android/app/src/main/AndroidManifest.xml');
+  assert.match(manifest, /android\.permission\.POST_NOTIFICATIONS/);
+  assert.equal(config.plugins.LocalNotifications.smallIcon, 'ic_stat_presente');
+  assert.ok(existsSync(new URL('../android/app/src/main/res/drawable-xxxhdpi/ic_stat_presente.png', import.meta.url)));
+});
+
+test('the web app rings the bell at the end of each block and keeps no worker in the app', () => {
+  const app = read('../../app.js');
+  assert.match(app, /Bell\.ring\(state\.activeTask\.currentBlockEnd/);
+  assert.match(app, /Bell\.quiet\(\)/);
+  assert.match(read('../../install.js'), /isNativePlatform\(\)\) return;/);
+});
+
+test('the listing fits the stores', () => {
+  const short = read('../store/android/it-IT/short_description.txt').trim();
+  assert.ok(short.length <= 80, `short description ${short.length} > 80`);
+  assert.ok(read('../store/ios/metadata/it/subtitle.txt').trim().length <= 30);
+  assert.ok(Buffer.byteLength(read('../store/ios/metadata/it/keywords.txt').trim()) <= 100);
+  assert.ok(read('../store/android/it-IT/full_description.txt').length <= 4000);
+});
