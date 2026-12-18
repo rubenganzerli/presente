@@ -188,9 +188,14 @@ async function deleteAccount(request, env) {
   const hash = await derive(password, unb64(rec.salt));
   if (!equal(hash, unb64(rec.hash))) return json({ error: 'Password non corretta.' }, 401);
 
-  await env.USERS.delete('u:' + email); // first: from here on nobody can log in to it
+  // KV listings lag writes by up to a minute: the archive cache names every task too, so a task
+  // written just now is deleted by id even when the listing does not show it yet.
+  const { tasks } = await readArchive(env, email);
+  await env.USERS.delete('u:' + email); // first: from here on nobody can log in to it, and no session counts
+  await Promise.all(tasks.map((t) => env.USERS.delete(tprefix(email) + encodeURIComponent(t.id))));
   await deletePrefix(env.USERS, tprefix(email));
   await env.USERS.delete('a:' + email);
+  await env.USERS.delete('s:' + cookie(request, COOKIE));
   await deletePrefix(env.BACKUPS, 'b:', (name) => name.endsWith(':' + email));
   await deleteSessions(env, email);
   if (b.newsletter === false && env.SUBSCRIBERS) await env.SUBSCRIBERS.delete(email);
@@ -229,7 +234,10 @@ async function startSession(env, email) {
 
 async function sessionEmail(request, env) {
   const token = cookie(request, COOKIE);
-  return token ? env.USERS.get('s:' + token) : null;
+  if (!token) return null;
+  const email = await env.USERS.get('s:' + token);
+  // A session whose account is gone (deleted on another device) opens nothing.
+  return email && (await env.USERS.get('u:' + email)) ? email : null;
 }
 
 async function readCreds(request, loose = false) {

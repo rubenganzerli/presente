@@ -27,5 +27,6 @@ const s2 = await post('/__auth/signup', { email, password });
 const c2 = (s2.headers.get('set-cookie') || '').split(';')[0];
 const arch = await (await fetch(base + '/__api/archive', { headers: { Cookie: c2 } })).json();
 check('re-signup starts with empty archive', s2.status === 200 && arch.tasks.length === 0);
-await post('/__auth/delete', { password }, c2);
+await post('/__auth/delete', { password, newsletter: false }, c2);
+console.log('EMAIL', email);
 process.exit(ok ? 0 : 1);
