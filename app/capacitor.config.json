@@ -2,11 +2,28 @@
   "appId": "com.rubenganzerli.presente",
   "appName": "Presente",
   "webDir": "www",
-  "server": { "url": "https://presente.rubenganzerli.com", "cleartext": false },
-  "android": { "appendUserAgent": "PresenteApp/1" },
-  "ios": { "appendUserAgent": "PresenteApp/1" },
+  "server": {
+    "url": "https://presente.rubenganzerli.com",
+    "cleartext": false
+  },
+  "android": {
+    "appendUserAgent": "PresenteApp/1"
+  },
+  "ios": {
+    "appendUserAgent": "PresenteApp/1",
+    "contentInset": "never"
+  },
   "backgroundColor": "#050507",
   "plugins": {
-    "LocalNotifications": { "smallIcon": "ic_stat_presente", "iconColor": "#FFB800" }
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_presente",
+      "iconColor": "#FFB800"
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "hidden": false,
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }
