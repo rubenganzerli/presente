@@ -50,3 +50,20 @@ test('the account can be deleted inside the app (Play and App Store rule)', () =
   assert.match(gate, /pathname === '\/__auth\/delete' && request\.method === 'POST'/);
   assert.match(gate, /b\.newsletter === false && env\.SUBSCRIBERS/);
 });
+
+// Law seamless-system-bars (Ruben, 2026-12-18): transparent edge-to-edge bars with light icons over
+// Presente's ink; every screen sits inside the insets, read from one gene.
+test('seamless system bars: the shell hands the insets to the page, light icons, no scrim', () => {
+  assert.deepEqual(
+    { insets: config.plugins.SystemBars.insetsHandling, style: config.plugins.SystemBars.style, bg: config.backgroundColor },
+    { insets: 'css', style: 'DARK', bg: '#050507' },
+  );
+  const main = read('../android/app/src/main/java/com/rubenganzerli/presente/MainActivity.java');
+  assert.match(main, /SystemBarStyle\.dark\(Color\.TRANSPARENT\), SystemBarStyle\.dark\(Color\.TRANSPARENT\)/);
+  assert.match(main, /setNavigationBarContrastEnforced\(false\)/);
+  assert.match(read('../android/app/src/main/res/values/styles.xml'), /windowBackground">@color\/presente_ink/);
+  const css = read('../../style.css');
+  assert.match(css, /--inset-top: var\(--safe-area-inset-top, env\(safe-area-inset-top, 0px\)\)/);
+  assert.doesNotMatch(css.replace(/--inset-[a-z]+: var\([^;]+;/g, ''), /env\(safe-area/);
+  assert.match(read('../../index.html'), /viewport-fit=cover/);
+});
