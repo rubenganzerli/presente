@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Presente's ink (style.css --bg): the colour under both system bars. -->
+    <!-- Presente's ink (style.css background colour): the colour under both system bars. -->
     <color name="presente_ink">#050507</color>
 </resources>
