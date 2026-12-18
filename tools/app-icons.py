@@ -2,12 +2,14 @@
 # dark field #050507, track r=170/512 stroke 64, gold quarter arc from 12 to 3 o'clock.
 # Writes app/assets (read by `npx @capacitor/assets generate`), the Android notification glyph
 # and the store's own icon + Play feature graphic.
-# Usage: python3 tools/app-icons.py <fonts dir with c300i.ttf (Cormorant Garamond 300 italic) and f2.ttf (Inter 400)>
+# Also writes the web app's own icons (manifest, apple-touch), so site, home screen and stores show one mark.
+# Usage: python3 tools/app-icons.py [fonts dir with c300i.ttf (Cormorant Garamond 300 italic) and f2.ttf (Inter 400)]
+# Without the fonts dir every file is written except the Play feature graphic.
 import os
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-FONTS = sys.argv[1]
+FONTS = sys.argv[1] if len(sys.argv) > 1 else None
 TEXT = (245, 242, 235, 255)
 DIM = (138, 133, 120, 255)
 
@@ -59,8 +61,26 @@ for name, px in {'mdpi': 24, 'hdpi': 36, 'xhdpi': 48, 'xxhdpi': 72, 'xxxhdpi': 9
     save(ring(px, scale=1.0, bg=None, track=None, arc=WHITE),
          'app', 'android', 'app', 'src', 'main', 'res', f'drawable-{name}', 'ic_stat_presente.png')
 
+# Web app icons: 'any' icons keep icon.svg's rounded square (rx 112/512); apple-touch is full bleed
+# (iOS rounds it); maskable keeps the whole ring inside the 80% safe zone.
+def rounded(img, rx=112 / 512):
+    S = img.size[0] * SS
+    m = Image.new('L', (S, S), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, S - 1, S - 1], radius=rx * S, fill=255)
+    out = img.copy()
+    out.putalpha(m.resize(img.size, Image.LANCZOS))
+    return out
+
+
+save(rounded(ring(192)), 'icon-192.png')
+save(rounded(ring(512)), 'icon-512.png')
+save(ring(512, scale=0.8), 'icon-maskable-512.png')
+save(ring(180).convert('RGB'), 'apple-touch-icon.png')
+
 # Store graphics: Play icon 512 and feature graphic 1024x500.
 save(ring(512).convert('RGB'), 'app', 'store', 'android', 'it-IT', 'images', 'icon.png')
+if not FONTS:
+    sys.exit(0)
 feat = Image.new('RGBA', (1024, 500), BG)
 feat.alpha_composite(ring(300), (172, 100))
 fd = ImageDraw.Draw(feat)
