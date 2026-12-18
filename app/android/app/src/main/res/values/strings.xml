@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Presente</string>
+    <string name="title_activity_main">Presente</string>
+    <string name="package_name">com.rubenganzerli.presente</string>
+    <string name="custom_url_scheme">com.rubenganzerli.presente</string>
+</resources>

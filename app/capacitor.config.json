@@ -1,0 +1,12 @@
+{
+  "appId": "com.rubenganzerli.presente",
+  "appName": "Presente",
+  "webDir": "www",
+  "server": { "url": "https://presente.rubenganzerli.com", "cleartext": false },
+  "android": { "appendUserAgent": "PresenteApp/1" },
+  "ios": { "appendUserAgent": "PresenteApp/1" },
+  "backgroundColor": "#050507",
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_presente", "iconColor": "#FFB800" }
+  }
+}

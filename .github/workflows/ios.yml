@@ -1,0 +1,104 @@
+# Presente on the iPhone, built on GitHub's Macs: no Mac of Ruben's is needed.
+# The App Store page (text and screenshots) lives in app/store/ios and is sent with every shipped build;
+# a manual run with "submit" also sends that build to App Review.
+# Every push that touches the shell proves it compiles; a push to main (or a manual run) also
+# signs it and sends it to TestFlight, once the App Store Connect key is stored as three secrets:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the .p8 file's whole text). Team 3G89JYVJUX.
+name: ios
+on:
+  push:
+    paths: [app/**, .github/workflows/ios.yml]
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Send this build to App Review
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      TEAM: 3G89JYVJUX
+      BUNDLE_ID: com.rubenganzerli.presente
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Newest Xcode on the runner
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Compiles (simulator, unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: App Store Connect key
+        id: key
+        if: env.ASC_KEY_ID != '' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          # The secret may arrive as the .p8 text, folded onto one line, with \r or literal \n, or base64 of the file:
+          # keep only the key body and write a clean PEM.
+          RAW=$(printf '%s' "$ASC_KEY_P8" | sed 's/\\n/ /g' | tr -d '\r')
+          if ! printf '%s' "$RAW" | grep -q 'BEGIN'; then
+            DEC=$(printf '%s' "$RAW" | tr -d ' \n\t' | base64 --decode 2>/dev/null || true)
+            if printf '%s' "$DEC" | grep -q 'BEGIN'; then RAW="$DEC"; fi
+          fi
+          BODY=$(printf '%s' "$RAW" | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' | tr -d ' \n\t')
+          { echo '-----BEGIN PRIVATE KEY-----'; printf '%s' "$BODY" | fold -w 64; echo; echo '-----END PRIVATE KEY-----'; } > "$KEY"
+          echo "key body: ${#BODY} characters (a .p8 key has about 200)"
+          python3 -c 'import json,os,sys; print(json.dumps({"key_id":os.environ["ASC_KEY_ID"],"issuer_id":os.environ["ASC_ISSUER_ID"],"key":open(sys.argv[1]).read(),"in_house":False}))' "$KEY" > "$RUNNER_TEMP/asc.json"
+          echo "path=$KEY" >> "$GITHUB_OUTPUT"
+      - name: Sign and send to TestFlight
+        if: steps.key.outputs.path != ''
+        run: |
+          KEY="${{ steps.key.outputs.path }}"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            "${AUTH[@]}" archive | tail -40
+          test "${PIPESTATUS[0]}" -eq 0
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+      - name: App Store page from store/ios (and App Review on a submit run)
+        if: steps.key.outputs.path != ''
+        run: |
+          brew install fastlane >/dev/null
+          mkdir -p fastlane && touch fastlane/Deliverfile  # a Deliverfile stops deliver asking to set one up
+          # No --build_number: on a submit run deliver picks the newest processed build (this run's own upload is still processing).
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" --app_identifier "$BUNDLE_ID" --platform ios \
+            --app_version 1.0 \
+            --metadata_path store/ios/metadata --screenshots_path store/ios/screenshots --overwrite_screenshots true \
+            --skip_binary_upload true --force true --run_precheck_before_submit false \
+            --submit_for_review "${{ inputs.submit == true }}" --automatic_release true \
+            --submission_information '{"export_compliance_uses_encryption": false, "add_id_info_uses_idfa": false}'
+      - run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/asc.json"
+        if: always()

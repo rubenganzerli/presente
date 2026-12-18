@@ -203,6 +203,34 @@ function vibrate() {
   if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
 }
 
+/* ---------- The bell (store app) ---------- */
+
+// In the store app (the Capacitor shell in app/) the end of a block rings as a local notification,
+// so it arrives with the screen locked or the app closed. On the web the bell is silent: nothing changes.
+// One pending notification at a time (id BELL_ID), scheduled on the phone itself: nothing leaves it.
+const BELL_ID = 15;
+const Bell = (() => {
+  const cap = window.Capacitor;
+  const ln = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.LocalNotifications;
+  if (!ln) return { ring() {}, quiet() {} };
+  let allowed = null;
+  const permit = () => (allowed = allowed || ln.requestPermissions()
+    .then((p) => p.display === 'granted').catch(() => false));
+  const quiet = () => ln.cancel({ notifications: [{ id: BELL_ID }] }).catch(() => {});
+  return {
+    ring(at, title) {
+      if (!(at > Date.now())) return;
+      Promise.all([permit(), quiet()]).then(([ok]) => ok && ln.schedule({ notifications: [{
+        id: BELL_ID,
+        title: 'Blocco finito',
+        body: (title || 'Task') + ' · fai il check-in',
+        schedule: { at: new Date(at), allowWhileIdle: true },
+      }] })).catch(() => {});
+    },
+    quiet,
+  };
+})();
+
 /* ---------- Task lifecycle ---------- */
 
 function blockMs(t) {
@@ -228,6 +256,7 @@ function startTask(title, minutes) {
 
 function startTimerLoop() {
   stopTimerLoop();
+  if (state.activeTask) Bell.ring(state.activeTask.currentBlockEnd, state.activeTask.title);
   updateTimerDisplay();
   timerInterval = setInterval(updateTimerDisplay, 250);
 }
@@ -268,6 +297,7 @@ function updateTimerDisplay() {
 
 function triggerCheckin() {
   const t = state.activeTask;
+  Bell.quiet();
   if (t && !t.endedEarly) {
     playChime();
     vibrate();
@@ -549,6 +579,8 @@ function wireEvents() {
     () => (selected.size === 1 ? 'Elimina 1 task?' : 'Elimina ' + selected.size + ' task?'),
     () => { const ids = [...selected]; selecting = false; selected.clear(); deleteTasks(ids); });
 
+  wireDeleteAccount();
+
   document.getElementById('btn-avanti').addEventListener('click', handleAvanti);
   document.getElementById('btn-obiettivo').addEventListener('click', handleObiettivo);
   document.getElementById('btn-confirm-archive').addEventListener('click', handleConfirmArchive);
@@ -562,6 +594,43 @@ function wireEvents() {
       state = loadState();
       renderArchive();
     }
+  });
+}
+
+// Account deletion (required in the stores): two taps arm it, then the password confirms it.
+// The gate deletes the account, its archive and sessions; this device forgets its copy too.
+function wireDeleteAccount() {
+  const btn = document.getElementById('btn-delete-account');
+  const form = document.getElementById('form-delete-account');
+  const pw = document.getElementById('input-delete-password');
+  const err = document.getElementById('delete-err');
+  const confirm = document.getElementById('btn-delete-confirm');
+  const close = () => { form.classList.add('hidden'); btn.classList.remove('hidden'); pw.value = ''; err.textContent = ''; };
+  armable(btn, 'Elimina account?', () => {
+    btn.classList.add('hidden');
+    form.classList.remove('hidden');
+    pw.focus();
+  });
+  document.getElementById('btn-delete-cancel').addEventListener('click', close);
+  document.getElementById('btn-back-dashboard').addEventListener('click', close);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!pw.value) { err.textContent = 'Inserisci la password.'; return; }
+    err.textContent = '';
+    confirm.disabled = true;
+    fetch('__auth/delete', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw.value, newsletter: !document.getElementById('input-delete-newsletter').checked }),
+    })
+      .then((r) => r.json().catch(() => ({})).then((b) => ({ ok: r.ok, b })))
+      .then(({ ok, b }) => {
+        if (!ok) { err.textContent = b.error || 'Eliminazione non riuscita.'; confirm.disabled = false; return; }
+        try { localStorage.removeItem(STORAGE_KEY); } catch (x) {}
+        location.reload();
+      })
+      .catch(() => { err.textContent = 'Connessione assente: riprova quando sei online.'; confirm.disabled = false; });
   });
 }
 

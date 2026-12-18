@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Presente">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
@@ -125,10 +125,23 @@
         <button id="btn-select-all" class="btn-back">Seleziona tutto</button>
         <button id="btn-delete-selected" class="btn-delete" disabled>Elimina</button>
       </div>
+      <div class="account-foot">
+        <button id="btn-delete-account" class="btn-account">Elimina account</button>
+        <form id="form-delete-account" class="delete-account hidden" novalidate>
+          <p>Account e archivio saranno eliminati per&nbsp;sempre.</p>
+          <input id="input-delete-password" type="password" autocomplete="current-password" placeholder="La tua password" required />
+          <label class="delete-newsletter"><input id="input-delete-newsletter" type="checkbox" checked /> Togli anche la mia email dalla&nbsp;newsletter</label>
+          <div class="delete-actions">
+            <button type="button" id="btn-delete-cancel" class="btn-back">Annulla</button>
+            <button type="submit" id="btn-delete-confirm" class="btn-delete">Elimina per sempre</button>
+          </div>
+          <div class="delete-err" id="delete-err" role="alert"></div>
+        </form>
+      </div>
     </section>
 
   </div>
-  <script src="app.js?v=12"></script>
-  <script src="install.js?v=12"></script>
+  <script src="app.js?v=13"></script>
+  <script src="install.js?v=13"></script>
 </body>
 </html>

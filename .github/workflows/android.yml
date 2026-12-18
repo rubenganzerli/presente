@@ -1,0 +1,68 @@
+# Presente on Google Play, built and uploaded by GitHub: no file is carried by hand.
+# Every push that touches the app proves the bundle builds. A push to main (or a manual run) also
+# signs it with the upload key and sends it, with the listing in app/store/android, to the closed test.
+# Secrets: ANDROID_KEYSTORE_B64 (the .jks file, base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+# ANDROID_KEY_PASSWORD, PLAY_SERVICE_ACCOUNT_JSON (a Google Cloud service account invited in Play Console).
+# The listing stays out: Play refuses listing, graphics and contact edits from the service account
+# (403 on commit, 2026-12-17) while tracks and bundles pass; app/store/android is the source for the Console.
+# Variable PLAY_RELEASE_STATUS: "draft" until the app's first review, then "completed".
+name: android
+on:
+  push:
+    paths: [app/**, .github/workflows/android.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      SHIP: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npx cap sync android
+      - name: Upload key from the secrets
+        if: env.KS_B64 != ''
+        run: |
+          printf '%s' "$KS_B64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          cat > android/keystore.properties <<PROPS
+          storeFile=$RUNNER_TEMP/upload.jks
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          PROPS
+      - name: Bundle
+        working-directory: app/android
+        run: VERSION_CODE=$((100 + GITHUB_RUN_NUMBER)) ./gradlew bundleRelease --no-daemon
+      - name: Send to the closed test with the listing
+        if: env.SHIP == 'true' && env.KS_B64 != '' && env.PLAY_JSON != ''
+        run: |
+          sudo gem install fastlane -N --quiet
+          fastlane supply --package_name com.rubenganzerli.presente --track alpha \
+            --aab android/app/build/outputs/bundle/release/app-release.aab \
+            --release_status "${{ vars.PLAY_RELEASE_STATUS || 'draft' }}" \
+            --metadata_path store/android --skip_upload_changelogs true \
+            --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
+            --json_key_data "$PLAY_JSON"
+      - run: rm -f android/keystore.properties "$RUNNER_TEMP/upload.jks"
+        if: always()
