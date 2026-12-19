@@ -296,7 +296,7 @@ function gatePage() {
 
 const PAGE = `<!doctype html>
 <html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050507">
 <title>Presente · Un blocco alla volta</title>
 <meta name="description" content="Presente è il timer per i tuoi task: dai un nome al task, scegli la durata, lavora un blocco alla volta con check-in e archivio. Di Ruben Ganzerli.">
@@ -327,9 +327,13 @@ const PAGE = `<!doctype html>
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#050507;--fg:#e8e4dc;--dim:#8a8578;--gold:#ffb800;--line:#232226}
+:root{--bg:#050507;--fg:#e8e4dc;--dim:#8a8578;--gold:#ffb800;--line:#232226;
+--inset-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--inset-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+--inset-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--inset-right:var(--safe-area-inset-right,env(safe-area-inset-right,0px))}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;font-weight:300}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;font-weight:300;
+padding:max(20px,calc(8px + var(--inset-top))) var(--inset-right) max(20px,calc(8px + var(--inset-bottom))) var(--inset-left)}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--inset-top);background:var(--bg);z-index:10}
 main{width:100%;max-width:360px;padding:0 16px}
 h1{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;font-size:2.6rem;margin:0 0 .25rem;text-align:center;letter-spacing:.02em}
 p.sub{text-align:center;color:var(--dim);margin:0 0 2rem;font-size:.9rem}

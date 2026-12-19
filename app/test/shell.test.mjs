@@ -67,3 +67,13 @@ test('seamless system bars: the shell hands the insets to the page, light icons,
   assert.doesNotMatch(css.replace(/--inset-[a-z]+: var\([^;]+;/g, ''), /env\(safe-area/);
   assert.match(read('../../index.html'), /viewport-fit=cover/);
 });
+
+// The gate's sign-in page is the first screen the app shows: it wears the same gene and veil.
+test('seamless system bars: the sign-in page sits inside the insets too', () => {
+  const page = read('../../worker/worker.js').match(/const PAGE = `([\s\S]*?)<\/style>/)[1];
+  assert.match(page, /viewport-fit=cover/);
+  assert.match(page, /--inset-top:var\(--safe-area-inset-top,env\(safe-area-inset-top,0px\)\)/);
+  assert.match(page, /body::before\{content:'';position:fixed;top:0;left:0;right:0;height:var\(--inset-top\)/);
+  assert.match(page, /padding:max\(20px,calc\(8px \+ var\(--inset-top\)\)\)/);
+  assert.doesNotMatch(page.replace(/--inset-[a-z]+:var\([^;}]+\)\)/g, ''), /env\(safe-area/);
+});
