@@ -5,7 +5,8 @@
 # ANDROID_KEY_PASSWORD, PLAY_SERVICE_ACCOUNT_JSON (a Google Cloud service account invited in Play Console).
 # The listing stays out: Play refuses listing, graphics and contact edits from the service account
 # (403 on commit, 2026-12-17) while tracks and bundles pass; app/store/android is the source for the Console.
-# Variable PLAY_RELEASE_STATUS: "draft" until the app's first review, then "completed".
+# A release goes out to the testers ("completed"). Only an app that Play has never reviewed needs the
+# variable PLAY_RELEASE_STATUS set to "draft".
 name: android
 on:
   push:
@@ -60,7 +61,7 @@ jobs:
           sudo gem install fastlane -N --quiet
           fastlane supply --package_name com.rubenganzerli.presente --track alpha \
             --aab android/app/build/outputs/bundle/release/app-release.aab \
-            --release_status "${{ vars.PLAY_RELEASE_STATUS || 'draft' }}" \
+            --release_status "${{ vars.PLAY_RELEASE_STATUS || 'completed' }}" \
             --metadata_path store/android --skip_upload_changelogs true \
             --skip_upload_metadata true --skip_upload_images true --skip_upload_screenshots true \
             --json_key_data "$PLAY_JSON"
