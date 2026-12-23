@@ -10,6 +10,9 @@ test('the shell opens the live site on the brand domain, over https only', () =>
   assert.equal(config.appId, 'com.rubenganzerli.presente');
   assert.equal(config.server.url, 'https://presente.rubenganzerli.com');
   assert.equal(config.server.cleartext, false);
+  // Without a connection the shell shows its own page with Riprova, never a dark screen.
+  assert.equal(config.server.errorPath, 'index.html');
+  assert.match(read('../www/index.html'), /Riprova/);
 });
 
 test('Android and iPhone carry the same app id', () => {

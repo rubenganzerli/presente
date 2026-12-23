@@ -500,15 +500,32 @@ function renderArchive() {
 }
 
 // A copy the user holds, outside the browser and outside the account.
+// The store apps cannot download a file: there it goes through the share sheet, or to the clipboard
+// where the phone's web view has no share sheet (Android).
 function exportArchive() {
   const data = JSON.stringify({ exportedAt: new Date().toISOString(), tasks: live(readStored().tasks) }, null, 2);
+  const name = 'presente-archivio-' + new Date().toISOString().slice(0, 10) + '.json';
+  const cap = window.Capacitor;
+  if (cap && cap.isNativePlatform && cap.isNativePlatform()) return exportInApp(data, name);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  a.download = 'presente-archivio-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function exportInApp(data, name) {
+  const files = [new File([data], name, { type: 'application/json' })];
+  if (navigator.canShare && navigator.canShare({ files })) {
+    return navigator.share({ files }).catch((e) => {
+      if (e.name !== 'AbortError') setSyncStatus('Esportazione non riuscita: riprova.');
+    });
+  }
+  return Promise.resolve().then(() => navigator.clipboard.writeText(data))
+    .then(() => setSyncStatus('Archivio copiato: incollalo dove vuoi tenerlo.'))
+    .catch(() => setSyncStatus('Esportazione non riuscita: riprova.'));
 }
 
 /* ---------- Wiring ---------- */
