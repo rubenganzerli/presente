@@ -39,6 +39,13 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - name: Version (one above the version live on the App Store, which Apple closes to new builds; 1.0 before the first)
+        run: |
+          VERSION=$(curl -fsS --retry 3 "https://itunes.apple.com/lookup?bundleId=$BUNDLE_ID&t=$GITHUB_RUN_ID" | python3 -c 'import json,sys
+          r=json.load(sys.stdin)["results"]
+          v=(r[0]["version"]+".0").split(".") if r else []
+          print(f"{v[0]}.{int(v[1])+1}" if v else "1.0")')
+          echo "VERSION=$VERSION" | tee -a "$GITHUB_ENV"
       - name: Newest Xcode on the runner
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
       - run: npm ci
@@ -73,7 +80,7 @@ jobs:
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="${{ github.run_number }}" MARKETING_VERSION="$VERSION" \
             "${AUTH[@]}" archive | tail -40
           test "${PIPESTATUS[0]}" -eq 0
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
@@ -95,7 +102,7 @@ jobs:
           mkdir -p fastlane && touch fastlane/Deliverfile  # a Deliverfile stops deliver asking to set one up
           # No --build_number: on a submit run deliver picks the newest processed build (this run's own upload is still processing).
           fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" --app_identifier "$BUNDLE_ID" --platform ios \
-            --app_version 1.0 \
+            --app_version "$VERSION" \
             --metadata_path store/ios/metadata --screenshots_path store/ios/screenshots --overwrite_screenshots true \
             --skip_binary_upload true --force true --run_precheck_before_submit false \
             --submit_for_review "${{ inputs.submit == true }}" --automatic_release true \
