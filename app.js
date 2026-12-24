@@ -97,7 +97,7 @@ function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {
-    setSyncStatus('Memoria del dispositivo piena: archivio salvato solo sul server.');
+    setSyncStatus('Memoria del dispositivo piena: il tuo archivio è custodito solo sul server.');
   }
 }
 
@@ -133,7 +133,7 @@ function syncArchive() {
     .catch((e) => {
       setSyncStatus(e.message === 'auth'
         ? 'Sessione scaduta: ricarica e accedi per salvare sul tuo account.'
-        : 'Offline: archivio salvato sul dispositivo, si sincronizza appena torni online.');
+        : 'Sei offline: il tuo archivio è custodito sul dispositivo.\nSi sincronizza appena torni online.');
     })
     .finally(() => { syncing = null; });
   return syncing;
@@ -223,7 +223,7 @@ const Bell = (() => {
       Promise.all([permit(), quiet()]).then(([ok]) => ok && ln.schedule({ notifications: [{
         id: BELL_ID,
         title: 'Blocco finito',
-        body: (title || 'Task') + ' · fai il check-in',
+        body: (title || 'Task') + ' · com’è andata? Fai il check-in',
         schedule: { at: new Date(at), allowWhileIdle: true },
       }] })).catch(() => {});
     },
@@ -437,7 +437,7 @@ function renderArchive() {
   updateSelectionBar();
 
   if (tasks.length === 0) {
-    listEl.innerHTML = '<div class="empty-state">Nessun task ancora. Inizia il primo!</div>';
+    listEl.innerHTML = '<div class="empty-state">Il tuo primo task ti aspetta.\nInizialo quando vuoi.</div>';
     return;
   }
 
@@ -524,7 +524,7 @@ function exportInApp(data, name) {
     });
   }
   return Promise.resolve().then(() => navigator.clipboard.writeText(data))
-    .then(() => setSyncStatus('Archivio copiato: incollalo dove vuoi tenerlo.'))
+    .then(() => setSyncStatus('Archivio copiato: incollalo dove vuoi custodirlo.'))
     .catch(() => setSyncStatus('Esportazione non riuscita: riprova.'));
 }
 

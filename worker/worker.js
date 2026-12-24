@@ -354,7 +354,7 @@ button.alt{display:block;margin:1.2rem auto 0;background:none;border:0;color:var
 <label for="p">Password</label><input id="p" type="password" autocomplete="new-password" minlength="8" required>
 <button class="go" id="go" type="submit">Iscriviti</button>
 <div id="err" role="alert"></div>
-<p class="legal" id="legal">Iscrivendoti crei il tuo account. Ti mandiamo un'email per confermare la newsletter di Ruben Ganzerli: solo testi, nessuna promozione. Ti disiscrivi con un clic da ogni mail. Accetti i <a href="https://rubenganzerli.com/terms.html" target="_blank" rel="noopener">Termini</a> e la <a href="https://rubenganzerli.com/privacy.html" target="_blank" rel="noopener">Privacy</a>.</p>
+<p class="legal" id="legal">Iscrivendoti crei il tuo account.<br>Ti mandiamo un'email per confermare la newsletter di Ruben Ganzerli: solo testi, nessuna promozione.<br>Ti disiscrivi con un clic da ogni mail.<br>Accetti i <a href="https://rubenganzerli.com/terms.html" target="_blank" rel="noopener">Termini</a> e la <a href="https://rubenganzerli.com/privacy.html" target="_blank" rel="noopener">Privacy</a>.</p>
 </form>
 <button class="alt" id="alt" type="button">Hai già un account? Accedi</button>
 <script>
@@ -369,6 +369,6 @@ alt.onclick=function(){setMode(mode==='signup'?'login':'signup')};
 f.onsubmit=function(ev){ev.preventDefault();err.textContent='';go.disabled=true;
 fetch('/__auth/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e.value,password:p.value})})
 .then(function(r){return r.json().then(function(b){return{ok:r.ok,b:b}})})
-.then(function(x){if(x.ok){location.reload()}else{err.textContent=x.b.error||'Errore.';go.disabled=false}})
-.catch(function(){err.textContent='Connessione assente.';go.disabled=false});};
+.then(function(x){if(x.ok){location.reload()}else{err.textContent=x.b.error||'Qualcosa si è fermato. Riprova tra poco.';go.disabled=false}})
+.catch(function(){err.textContent='Connessione assente. Riprova appena torni online.';go.disabled=false});};
 </script></main><script src="/install.js" defer></script></body></html>`;

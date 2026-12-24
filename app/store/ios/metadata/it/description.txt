@@ -1,12 +1,15 @@
 Presente è un timer per lavorare un blocco alla volta.
 
-Dai un nome a quello che stai per fare, scegli quanto dura il blocco (15 minuti, o quanto vuoi) e lavora. Alla fine del blocco Presente suona, anche a telefono bloccato, e ti fa tre domande: cosa hai fatto, perché, come. Poi scegli: un altro blocco, o obiettivo raggiunto.
+Dai un nome a quello che stai per fare, scegli quanto dura il blocco (15 minuti, o quanto vuoi) e lavora.
+Alla fine del blocco Presente suona, anche a telefono bloccato, e ti fa tre domande: cosa hai fatto, perché, come.
+Poi scegli: un altro blocco, o obiettivo raggiunto.
 
-• Un task, un timer: niente liste, niente progetti, solo la cosa che fai adesso.
+• Un task, un timer: tutta l’attenzione sulla cosa che fai ADESSO.
 • Check-in a ogni blocco: una riga su cosa hai fatto, per restare presente.
 • Chiusura del task: le note finali e un controllo su di te (acqua, stretching, come stai).
 • Archivio: ore di oggi, task completati, blocchi, e ogni check-in, salvati sul tuo account e su ogni dispositivo.
 
-Gratis, senza pubblicità e senza tracciamento. Accesso con email e password.
+Gratis, senza pubblicità e senza tracciamento.
+Accesso con email e password.
 
 Di Ruben Ganzerli, ingegnere: lo strumento che uso ogni giorno.
