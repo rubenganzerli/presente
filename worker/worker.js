@@ -337,7 +337,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--inset-t
 main{width:100%;max-width:360px;padding:0 16px}
 h1{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;font-size:2.6rem;margin:0 0 .25rem;text-align:center;letter-spacing:.02em}
 p.sub{text-align:center;color:var(--dim);margin:0 0 2rem;font-size:.9rem}
-p.legal{margin:1.2rem 0 0;color:var(--dim);font-size:.75rem;line-height:1.5;text-align:center}
+p.legal{text-wrap:pretty;margin:1.2rem 0 0;color:var(--dim);font-size:.75rem;line-height:1.5;text-align:center}
 p.legal a{color:var(--dim)}
 label{display:block;font-size:.75rem;color:var(--dim);margin:1rem 0 .35rem;letter-spacing:.06em;text-transform:uppercase}
 input{width:100%;padding:.8rem .9rem;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--fg);font:inherit;font-size:1rem}
@@ -354,7 +354,7 @@ button.alt{display:block;margin:1.2rem auto 0;background:none;border:0;color:var
 <label for="p">Password</label><input id="p" type="password" autocomplete="new-password" minlength="8" required>
 <button class="go" id="go" type="submit">Iscriviti</button>
 <div id="err" role="alert"></div>
-<p class="legal" id="legal">Iscrivendoti crei il tuo account.<br>Ti mandiamo un'email per confermare la newsletter di Ruben Ganzerli: solo testi, nessuna promozione.<br>Ti disiscrivi con un clic da ogni mail.<br>Accetti i <a href="https://rubenganzerli.com/terms.html" target="_blank" rel="noopener">Termini</a> e la <a href="https://rubenganzerli.com/privacy.html" target="_blank" rel="noopener">Privacy</a>.</p>
+<p class="legal" id="legal">Iscrivendoti crei il tuo account.<br>Ti mandiamo un'email per confermare la newsletter di&nbsp;Ruben&nbsp;Ganzerli: solo testi, nessuna promozione.<br>Ti disiscrivi con un clic da ogni mail.<br>Accetti i <a href="https://rubenganzerli.com/terms.html" target="_blank" rel="noopener">Termini</a> e la <a href="https://rubenganzerli.com/privacy.html" target="_blank" rel="noopener">Privacy</a>.</p>
 </form>
 <button class="alt" id="alt" type="button">Hai già un account? Accedi</button>
 <script>
